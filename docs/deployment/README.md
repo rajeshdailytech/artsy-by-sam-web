@@ -14,10 +14,12 @@ Configure the Vercel project with:
 | --- | --- |
 | Framework preset | Vite |
 | Root directory | `./` |
-| Install command | `npm install` |
+| Install command | `npm ci` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
 | Node.js | 22.x |
+
+Use `npm ci` so Vercel installs the dependency versions committed in `package-lock.json`. If the package manifest and lockfile become inconsistent, update and commit both rather than switching deployment back to `npm install`.
 
 Add these environment variables in Vercel for Production and Preview as appropriate:
 
