@@ -25,12 +25,14 @@ npm ci
 Set only browser-safe values in `.env`:
 
 ```dotenv
-VITE_API_BASE_URL=https://artsy-by-sam-api.onrender.com
+VITE_API_BASE_URL=
 VITE_SITE_URL=http://localhost:5173
 ```
 
-- `VITE_API_BASE_URL`: public Spring Boot API origin.
+- `VITE_API_BASE_URL`: leave empty locally to send relative `/api/*` requests through the Vite proxy. Set the public Spring Boot API origin in Vercel for production.
 - `VITE_SITE_URL`: canonical website origin.
+
+The Vite development server proxies `/api/*` to `https://artsy-by-sam-api.onrender.com`. This keeps local browser requests same-origin and avoids requiring local backend CORS changes. The proxy is for development only; production requests go directly to the API origin configured in Vercel.
 
 Never put backend credentials, Google Apps Script URLs, private keys, or admin secrets in `VITE_*` variables. These values are embedded in client-side assets. The backend's `GOOGLE_SCRIPT_URL` must remain in the backend hosting environment.
 
@@ -61,13 +63,14 @@ The `npm test` command uses Node's built-in `node:test` runner and imports the T
 
 Current API client test coverage includes:
 
-- Correct URL, method, and Accept header construction.
+- Correct absolute API URL, method, and Accept header construction.
+- Relative API paths when the base URL is empty for the Vite development proxy.
 - HTTP error normalization without exposing response bodies.
 - Invalid JSON and invalid payload handling.
 - Network failures.
 - Request timeout.
 - Caller cancellation.
-- Missing API configuration and unsafe paths.
+- Unsafe API paths with both absolute and relative API URL configurations.
 
 The home gallery also has focused unit tests for safe visitor-facing error messages. The UI itself should be verified in a browser against the deployed API: confirm folders load, the first folder is selected, switching folders replaces the image collection, empty folders show an empty state, and failed requests can be retried. Use the browser network panel to confirm that requests go only to the Spring Boot API and that changing folders cancels the previous image request.
 
