@@ -198,6 +198,16 @@ Use Node.js 22.6 or newer. The tests use `--experimental-strip-types` to run Typ
 
 Reproduce the failing command locally using Node.js 22. Fix the underlying issue and rerun the complete verification sequence before pushing.
 
+### TypeScript reports that `import.meta.env` does not exist
+
+Ensure `src/vite-env.d.ts` exists and contains:
+
+```typescript
+/// <reference types="vite/client" />
+```
+
+This declaration loads Vite's client-side TypeScript definitions, including `ImportMetaEnv` and `import.meta.env`. Ensure the application TypeScript configuration includes the `src` directory. Run `npm run typecheck` and `npm run build` after restoring it.
+
 ### npm reports a deprecated package
 
 A deprecation warning is not automatically an install failure or a security vulnerability. Identify which direct or transitive dependency introduces it, check the package's supported versions and compatibility, and handle upgrades in a separate reviewed change.
