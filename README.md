@@ -23,9 +23,11 @@ A responsive photography and film portfolio for Artsy By Sam. The frontend is bu
 git clone https://github.com/rajeshdailytech/artsy-by-sam-web.git
 cd artsy-by-sam-web
 cp .env.example .env
-npm install
+npm ci
 npm run dev
 ```
+
+Use `npm ci` for local setup and CI. It installs the exact dependency tree recorded in the committed `package-lock.json` and fails if the lockfile and package manifest are out of sync. When intentionally changing dependencies, run `npm install`, review the resulting manifest and lockfile changes, run the quality checks, and commit both files together.
 
 Vite prints the local development URL (normally http://localhost:5173).
 
@@ -42,6 +44,7 @@ Only public configuration belongs in `VITE_*` variables. Vite embeds these value
 
 | Command | Purpose |
 | --- | --- |
+| `npm ci` | Install the exact dependency tree from the lockfile. |
 | `npm run dev` | Start local development server. |
 | `npm run typecheck` | Run strict TypeScript checks. |
 | `npm run lint` | Run ESLint. |
@@ -52,6 +55,7 @@ Only public configuration belongs in `VITE_*` variables. Vite embeds these value
 ## Architecture and documentation
 
 - [Frontend architecture](docs/architecture/README.md) — boundaries, folder conventions, API strategy, security, accessibility, and decisions.
+- [Development and CI guide](docs/development/README.md) — reproducible installs, local verification, and GitHub Actions.
 - [Deployment guide](docs/deployment/README.md) — Vercel configuration, backend CORS expectations, and release checklist.
 
 Every feature or infrastructure PR must update this root README and the relevant module README. New modules must document purpose, responsibilities, configuration, usage, failure states, and verification steps.
@@ -72,4 +76,4 @@ The browser must communicate with the Spring Boot API only. It must not access G
 
 ## Quality gates
 
-Pull requests targeting `main` run TypeScript checks, ESLint, and a production build through GitHub Actions. Feature PRs must add or update automated tests as behavior is introduced. Production readiness will be established incrementally with tested API contracts, accessibility checks, performance budgets, and end-to-end smoke tests.
+Pull requests targeting `main` run a clean, lockfile-based dependency install, TypeScript checks, ESLint, and a production build through GitHub Actions. The workflow uses npm's cache keyed by `package-lock.json`. Feature PRs must add or update automated tests as behavior is introduced. Production readiness will be established incrementally with tested API contracts, accessibility checks, performance budgets, and end-to-end smoke tests.
