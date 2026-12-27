@@ -95,10 +95,17 @@ test('requests are stopped when the timeout expires', async () => {
     }),
   })
 
-  await assert.rejects(
-    client.getJson('/api/folders', validateObject),
-    (error) => error.code === 'TIMEOUT',
-  )
+  // AbortSignal.timeout() uses an unreferenced timer in Node. Keep the
+  // test process alive while the injected fetcher waits for its abort signal.
+  const keepAlive = setTimeout(() => {}, 50)
+  try {
+    await assert.rejects(
+      client.getJson('/api/folders', validateObject),
+      (error) => error.code === 'TIMEOUT',
+    )
+  } finally {
+    clearTimeout(keepAlive)
+  }
 })
 
 test('external cancellation is distinguished from a timeout', async () => {
