@@ -195,12 +195,12 @@ Confirm `package-lock.json` is at the repository root and is committed to the pu
 Use Node.js 22.6 or newer. The tests use `--experimental-strip-types` to run TypeScript source without introducing a test transpiler dependency.
 
 ### Typecheck, lint, or build fails
+
+Reproduce the failing command locally using Node.js 22. Fix the underlying issue and rerun the complete verification sequence before pushing.
+
 ### API timeout tests are cancelled in Node.js
 
 When testing an injected fetch implementation that waits only for an `AbortSignal`, keep a referenced timer alive until the timeout assertion completes. Node's `AbortSignal.timeout()` timer does not itself keep the event loop alive, unlike a real network request. Clear the keep-alive timer in a `finally` block so the test remains deterministic and does not leak timers.
-
-
-Reproduce the failing command locally using Node.js 22. Fix the underlying issue and rerun the complete verification sequence before pushing.
 
 ### TypeScript reports that `import.meta.env` does not exist
 
