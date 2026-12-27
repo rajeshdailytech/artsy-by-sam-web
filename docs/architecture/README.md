@@ -73,11 +73,11 @@ Endpoint functions live in `src/services/api`. They validate unknown JSON before
 
 The image URL validator requires an absolute HTTPS URL. The settings endpoint is not yet consumed because its Apps Script route is pending completion.
 
-The client uses the public `VITE_API_BASE_URL` setting. Do not put credentials or provider URLs containing secrets into Vite variables.
+The client uses the public `VITE_API_BASE_URL` setting when it is non-empty. During local development, an empty value makes the client request relative `/api/*` paths, which Vite proxies to the Spring Boot API. Production deployments must set `VITE_API_BASE_URL` to the public API origin. Do not put credentials or provider URLs containing secrets into Vite variables.
 
 ## API client principles
 
-- Use one configured HTTP client with a single base URL from `VITE_API_BASE_URL`.
+- Use one configured HTTP client. Use the absolute `VITE_API_BASE_URL` in production and relative `/api/*` paths through the Vite proxy in local development.
 - Keep endpoint paths and response types centralized under `src/services/api`.
 - Validate untrusted API payloads at the boundary before rendering.
 - Normalize backend response differences inside services; UI components consume stable domain models.
