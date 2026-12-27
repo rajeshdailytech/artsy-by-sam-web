@@ -123,16 +123,42 @@ test('external cancellation is distinguished from a timeout', async () => {
   await assert.rejects(request, (error) => error.code === 'ABORTED')
 })
 
-test('empty API base URLs and unsafe paths are rejected', async () => {
-  const unconfigured = createApiClient({ baseUrl: ' ' })
-  await assert.rejects(
-    unconfigured.getJson('/api/folders', validateObject),
-    (error) => error.code === 'CONFIGURATION',
-  )
+test('empty API base URLs use relative paths for the Vite development proxy', async () => {
+  let requestedUrl
+  const client = createApiClient({
+    baseUrl: '',
+    fetcher: async (url) => {
+      requestedUrl = String(url)
+      return Response.json({ status: 'UP' })
+    },
+  })
 
-  const configured = createApiClient({ baseUrl: 'https://api.example.test' })
+  const result = await client.getJson('/api/folders', validateObject)
+
+  assert.deepEqual(result, { status: 'UP' })
+  assert.equal(requestedUrl, '/api/folders')
+})
+
+test('whitespace API base URLs use relative paths for the Vite development proxy', async () => {
+  let requestedUrl
+  const client = createApiClient({
+    baseUrl: '  ',
+    fetcher: async (url) => {
+      requestedUrl = String(url)
+      return Response.json({ status: 'UP' })
+    },
+  })
+
+  await client.getJson('/api/folders', validateObject)
+
+  assert.equal(requestedUrl, '/api/folders')
+})
+
+test('unsafe paths are rejected even when using a relative API base URL', async () => {
+  const client = createApiClient({ baseUrl: '' })
+
   await assert.rejects(
-    configured.getJson('//other.example.test/path', validateObject),
+    client.getJson('//other.example.test/path', validateObject),
     (error) => error.code === 'CONFIGURATION',
   )
 })
