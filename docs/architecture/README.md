@@ -85,6 +85,17 @@ The client uses the public `VITE_API_BASE_URL` setting. Do not put credentials o
 - Apply request timeouts and cancellation for route changes.
 - Do not silently convert API failures into empty galleries.
 
+## Gallery page behavior
+
+`src/pages/home/HomePage.tsx` composes the home introduction and gallery browsing experience. It uses the typed functions in `src/services/api/gallery-api.ts` and does not construct API URLs or call external providers directly.
+
+- Folder loading and image loading are independent states so the page can communicate which part is waiting or has failed.
+- The first returned folder is selected by default. Selecting another folder triggers a new image request.
+- Each effect owns an `AbortController`; cleanup cancels the request on folder changes and unmount. Results from an aborted request are ignored.
+- Network, server, timeout, configuration, and invalid-response failures are converted to safe visitor-facing copy by `src/pages/home/gallery-ui.ts`. Raw backend messages are never rendered.
+- Empty folder lists and empty image lists are distinct from request failures.
+- Images are lazy-loaded, use meaningful alt text, and reserve a consistent portrait aspect ratio to reduce layout shift.
+
 ## Media strategy
 
 - Prefer backend-provided, browser-safe media URLs; do not expose Drive credentials or service-account data.
