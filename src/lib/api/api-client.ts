@@ -29,24 +29,22 @@ export function createApiClient({
       validate: JsonValidator<T>,
       signal?: AbortSignal,
     ): Promise<T> {
-      if (!baseUrl.trim()) {
-        throw new ApiError(
-          'API base URL is not configured. Set VITE_API_BASE_URL.',
-          'CONFIGURATION',
-        )
-      }
-
       if (!path.startsWith('/') || path.startsWith('//')) {
         throw new ApiError('API paths must be absolute paths on the configured API host.', 'CONFIGURATION')
       }
 
-      let url: URL
-      try {
-        url = new URL(path, `${baseUrl.replace(/\/+$/, '')}/`)
-      } catch (cause) {
-        throw new ApiError('VITE_API_BASE_URL must be a valid absolute URL.', 'CONFIGURATION', undefined, {
-          cause,
-        })
+      let url: string | URL
+      if (baseUrl.trim()) {
+        try {
+          url = new URL(path, `${baseUrl.replace(/\/+$/, '')}/`)
+        } catch (cause) {
+          throw new ApiError('VITE_API_BASE_URL must be a valid absolute URL.', 'CONFIGURATION', undefined, {
+            cause,
+          })
+        }
+      } else {
+        // Local development uses Vite's same-origin /api proxy.
+        url = path
       }
 
       const timeoutSignal = AbortSignal.timeout(timeoutMs)
