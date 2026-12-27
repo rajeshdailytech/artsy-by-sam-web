@@ -34,43 +34,56 @@ The browser must never call Google Apps Script or Google Drive directly. The Spr
 5. **Services** — typed API client, request handling, and transport concerns.
 6. **Domain types** — normalized frontend contracts for folders, media, settings, and contact submissions.
 
-## Planned directory convention
+## Current directory convention
 
 ```text
 src/
   app/                 # App composition, routes, providers
   pages/               # Route-level page components
-  features/
-    gallery/           # Gallery grid, viewer, media filters
-    events/            # Event listing and detail
-    about/             # Photographer profile and story
-    contact/           # Contact form and validation
-  shared/
-    components/        # Header, footer, buttons, loading and error states
-    hooks/             # Reusable UI hooks
-    lib/               # Small framework-independent utilities
+  features/            # Feature-owned UI and behavior as features are introduced
+  components/          # Shared visual components as they are introduced
+  lib/
+    api/               # HTTP transport and normalized API errors
   services/
-    api/               # Typed HTTP client and endpoint functions
+    api/               # Backend endpoint functions and payload validation
+  types/               # Frontend domain contracts
   styles/              # Design tokens and global styles
-  test/                # Test setup and shared test utilities
+tests/                 # Node built-in test-runner tests
 docs/
   architecture/
+  development/
   deployment/
 ```
 
 Feature code owns its components and feature-specific README. Shared code is promoted only when at least two features genuinely need it.
 
+## API client and contracts
+
+The transport layer is implemented in `src/lib/api`:
+
+- `api-client.ts` owns base URL handling, Fetch requests, JSON parsing, timeout, cancellation, and error normalization.
+- `api-error.ts` defines stable error codes for configuration, network, HTTP, timeout, cancellation, and invalid-response failures.
+- The default request timeout is 10 seconds. Endpoint calls may pass an `AbortSignal` to cancel work when a view is no longer active.
+- Error messages shown to the application do not include raw upstream response bodies.
+
+Endpoint functions live in `src/services/api`. They validate unknown JSON before returning typed domain data. Current gallery contracts match the deployed API:
+
+- `GalleryFolder`: `id`, `name`
+- `GalleryImage`: `id`, `name`, `mimeType`, `imageUrl`
+
+The image URL validator requires an absolute HTTPS URL. The settings endpoint is not yet consumed because its Apps Script route is pending completion.
+
+The client uses the public `VITE_API_BASE_URL` setting. Do not put credentials or provider URLs containing secrets into Vite variables.
+
 ## API client principles
 
 - Use one configured HTTP client with a single base URL from `VITE_API_BASE_URL`.
 - Keep endpoint paths and response types centralized under `src/services/api`.
-- Validate untrusted API payloads at the boundary before rendering. Runtime schemas will be introduced with the API integration PR.
+- Validate untrusted API payloads at the boundary before rendering.
 - Normalize backend response differences inside services; UI components consume stable domain models.
 - Use explicit loading, empty, retryable-error, and not-found states.
 - Apply request timeouts and cancellation for route changes.
 - Do not silently convert API failures into empty galleries.
-
-The exact TypeScript contracts must be based on observed responses from the deployed API, not guessed in advance.
 
 ## Media strategy
 
@@ -99,10 +112,10 @@ The exact TypeScript contracts must be based on observed responses from the depl
 
 ## Quality strategy
 
-- Unit/component tests for formatting, API mapping, and interactive components.
-- Integration tests for feature flows and error states.
-- End-to-end smoke tests for primary visitor journeys before public launch.
-- CI must run typecheck, lint, tests, and production build. Security/dependency scanning is added as the project matures.
+- Unit tests cover API request construction, HTTP/network failures, timeout, cancellation, and response validation.
+- Add component and integration tests as interactive features are introduced.
+- Add end-to-end smoke tests for primary visitor journeys before public launch.
+- CI runs typecheck, lint, unit tests, and production build.
 
 ## Architecture decision log
 
@@ -112,6 +125,8 @@ The exact TypeScript contracts must be based on observed responses from the depl
 | Browser integration | Spring Boot API only | No direct Google provider access from the browser. |
 | UI framework | React + TypeScript | Component reuse and compile-time contracts. |
 | Build tool | Vite | Fast local development and static production output. |
+| HTTP transport | Native Fetch | Browser standard; avoids unnecessary dependency. |
+| Unit test runner | Node built-in test runner | No extra test framework dependency; Node 22 is already required. |
 | Hosting | Vercel frontend + Render API | Low-cost/free-tier-friendly deployment path. |
 | Content model | Backend-normalized domain models | Avoid coupling UI to Drive folder structures. |
 
