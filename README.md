@@ -1,79 +1,229 @@
 # Artsy By Sam — Web
 
-A responsive photography and film portfolio for Artsy By Sam. The frontend is built with React, TypeScript, Vite, and Tailwind CSS and consumes the separately deployed Spring Boot API.
+A responsive photography and film portfolio for Artsy By Sam. The frontend uses React, TypeScript, Vite, and Tailwind CSS and consumes the separately deployed Spring Boot API.
 
-> **Status:** Production foundation. Public gallery, media delivery, event pages, configurable content, and contact workflows will be delivered through focused follow-up pull requests.
+> **Current milestone:** production API client foundation. The gallery UI, media viewer, configurable website settings, event pages, and contact workflow will be added in focused follow-up pull requests.
 
-## Technology
+## 1. Technology and requirements
 
-- React + TypeScript (strict mode)
-- Vite and Tailwind CSS
-- React Router
-- ESLint and GitHub Actions
-- Vercel frontend deployment with the existing Spring Boot API hosted separately
+- React 19 and TypeScript (strict mode)
+- Vite 7 and Tailwind CSS 4
+- React Router 7
+- Native Fetch API (no additional HTTP client dependency)
+- Node.js 22.6 or newer and npm 10 or newer
+- Node's built-in test runner (no separate test framework dependency)
 
-## Requirements
+## 2. Architecture
 
-- Node.js 22 or newer
-- npm 10 or newer
+```text
+Visitor browser
+  └── React + TypeScript SPA (Vercel)
+        └── HTTPS JSON API
+              └── Spring Boot API (Render)
+                    └── Google Apps Script
+                          ├── Google Drive (gallery media)
+                          └── Google Sheets (website settings; upcoming)
+```
 
-## Local setup
+The browser must call the Spring Boot API only. It must not call Apps Script or Google Drive directly. Provider credentials and integration details remain on the backend.
+
+### Frontend source layout
+
+```text
+src/
+├── app/                 # Application routes and composition
+├── components/          # Shared visual components (as introduced)
+├── features/            # Feature-owned UI and behavior
+├── lib/
+│   └── api/             # HTTP transport and normalized API errors
+├── pages/               # Route-level pages
+├── services/
+│   └── api/             # Backend endpoint functions and payload validation
+├── styles/              # Global styles and design tokens
+└── types/               # Frontend domain contracts
+tests/                   # Node built-in test-runner tests
+docs/
+├── architecture/
+├── development/
+└── deployment/
+```
+
+### API integration currently available
+
+| Function | Backend request | Response |
+| --- | --- | --- |
+| `getGalleryFolders()` | `GET /api/folders` | `GalleryFolder[]` |
+| `getGalleryImages(folderId)` | `GET /api/images?folderId=...` | `GalleryImage[]` |
+
+The frontend contracts are based on the deployed API responses:
+
+- Folder: `{ id: string, name: string }`
+- Image: `{ id: string, name: string, mimeType: string, imageUrl: string }`
+
+Image URLs are validated as absolute HTTPS URLs before they reach presentation code. The settings endpoint is intentionally not integrated yet because the Apps Script Google Sheets settings route has not been completed.
+
+### API client behavior
+
+- Reads the public API origin from `VITE_API_BASE_URL`.
+- Uses native Fetch and sends `Accept: application/json`.
+- Enforces a 10-second request timeout by default.
+- Supports caller-provided `AbortSignal` cancellation.
+- Normalizes configuration, network, HTTP, timeout, cancellation, and invalid-payload failures into `ApiError`.
+- Validates untrusted JSON at the service boundary.
+- Does not expose upstream response bodies in user-facing error messages.
+
+## 3. First-time local setup
+
+Clone the repository and install the exact dependency tree from the committed lockfile:
 
 ```bash
 git clone https://github.com/rajeshdailytech/artsy-by-sam-web.git
 cd artsy-by-sam-web
 cp .env.example .env
 npm ci
+```
+
+Edit `.env` and set the public API origin:
+
+```dotenv
+VITE_API_BASE_URL=https://artsy-by-sam-api.onrender.com
+VITE_SITE_URL=http://localhost:5173
+```
+
+Start the local development server:
+
+```bash
 npm run dev
 ```
 
-Use `npm ci` for local setup and CI. It installs the exact dependency tree recorded in the committed `package-lock.json` and fails if the lockfile and package manifest are out of sync. When intentionally changing dependencies, run `npm install`, review the resulting manifest and lockfile changes, run the quality checks, and commit both files together.
+Vite normally serves the application at http://localhost:5173.
 
-Vite prints the local development URL (normally http://localhost:5173).
+## 4. Environment configuration and security
 
-## Environment variables
-
-| Variable | Required | Description |
+| Variable | Required | Purpose |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | For API features | Public base URL of the Artsy By Sam API. |
-| `VITE_SITE_URL` | Recommended | Canonical public website URL. |
+| `VITE_API_BASE_URL` | Yes for API calls | Public Spring Boot API origin, e.g. `https://artsy-by-sam-api.onrender.com`. |
+| `VITE_SITE_URL` | Recommended | Canonical website origin used by site metadata. |
 
-Only public configuration belongs in `VITE_*` variables. Vite embeds these values into browser assets. **Never store credentials, private keys, or admin secrets in them.**
+**Important:** every `VITE_*` variable is embedded in browser assets and is public. Never place `GOOGLE_SCRIPT_URL`, credentials, API keys, private keys, or admin secrets in frontend environment variables. `GOOGLE_SCRIPT_URL` belongs only in the Spring Boot backend's server-side environment.
 
-## Available commands
+The backend must allow the exact local frontend origin (`http://localhost:5173`), deployed Vercel origin, and approved custom domain through its CORS configuration. Do not use wildcard CORS with credentials.
+
+## 5. Commands
+
+Run these from the repository root:
 
 | Command | Purpose |
 | --- | --- |
-| `npm ci` | Install the exact dependency tree from the lockfile. |
-| `npm run dev` | Start local development server. |
+| `npm ci` | Reproducible install from `package-lock.json`. |
+| `npm run dev` | Start Vite development server. |
+| `npm test` | Run API client tests using Node's built-in test runner. |
 | `npm run typecheck` | Run strict TypeScript checks. |
 | `npm run lint` | Run ESLint. |
-| `npm run build` | Create the optimized production bundle. |
+| `npm run build` | Typecheck and create the optimized production bundle. |
 | `npm run preview` | Preview the production bundle locally. |
 | `npm run format:check` | Check Prettier formatting. |
 
-## Architecture and documentation
+Run the complete local verification sequence before raising a PR:
 
-- [Frontend architecture](docs/architecture/README.md) — boundaries, folder conventions, API strategy, security, accessibility, and decisions.
-- [Development and CI guide](docs/development/README.md) — reproducible installs, local verification, and GitHub Actions.
-- [Deployment guide](docs/deployment/README.md) — Vercel configuration, backend CORS expectations, and release checklist.
-
-Every feature or infrastructure PR must update this root README and the relevant module README. New modules must document purpose, responsibilities, configuration, usage, failure states, and verification steps.
-
-## Planned production topology
-
-```text
-Browser
-  └── React SPA (Vercel)
-        └── HTTPS JSON API
-              └── Spring Boot API (Render)
-                    └── Google Apps Script
-                          ├── Google Drive (media)
-                          └── Google Sheets (site content/settings)
+```bash
+npm ci
+npm test
+npm run typecheck
+npm run lint
+npm run build
 ```
 
-The browser must communicate with the Spring Boot API only. It must not access Google Apps Script or Drive directly. This keeps provider credentials and integration details outside the public client.
+## 6. Step-by-step feature and pull request workflow
 
-## Quality gates
+Use a focused branch for every feature. Do not commit directly to `main`.
 
-Pull requests targeting `main` run a clean, lockfile-based dependency install, TypeScript checks, ESLint, and a production build through GitHub Actions. The workflow uses npm's cache keyed by `package-lock.json`. Feature PRs must add or update automated tests as behavior is introduced. Production readiness will be established incrementally with tested API contracts, accessibility checks, performance budgets, and end-to-end smoke tests.
+```bash
+git switch main
+git pull origin main
+git switch -c feature/NNN-short-description
+```
+
+Implement the feature and tests. Update this root README and the relevant documentation in the same change. For new modules, document purpose, responsibilities, configuration, usage, failure states, and verification.
+
+Run all verification commands:
+
+```bash
+npm ci
+npm test
+npm run typecheck
+npm run lint
+npm run build
+git status
+git diff --check
+git diff
+```
+
+Commit and push:
+
+```bash
+git add .
+git commit -m "feat: describe the change"
+git push -u origin feature/NNN-short-description
+```
+
+Open a pull request from the feature branch into `main`. Include the feature summary, implementation decisions, test evidence, configuration changes, screenshots when UI changes, and any known limitations. Wait for GitHub Actions to pass and review the diff before merging. Delete the feature branch after merge if desired.
+
+### GitHub authentication
+
+If pushing uses the wrong GitHub account, inspect and switch the CLI account:
+
+```bash
+gh auth status
+gh auth switch --user rajeshdailytech
+gh auth setup-git
+```
+
+Then retry the push command.
+
+## 7. CI checks
+
+GitHub Actions runs for pull requests targeting `main` and pushes to `main`. The workflow uses Node.js 22 and `npm ci`, then runs:
+
+1. TypeScript typecheck
+2. ESLint
+3. Unit tests
+4. Production build
+
+A PR is not ready to merge until the checks pass and the changes have been reviewed.
+
+## 8. Deployment
+
+The frontend is deployed on Vercel; the Spring Boot API is deployed separately on Render.
+
+1. Import `rajeshdailytech/artsy-by-sam-web` into Vercel.
+2. Set the Vercel build command to `npm run build` and output directory to `dist`.
+3. Configure `VITE_API_BASE_URL` to the deployed Spring Boot API origin.
+4. Configure `VITE_SITE_URL` to the canonical production website URL.
+5. Redeploy after changing Vite environment variables because they are embedded at build time.
+6. Confirm the backend CORS allowlist includes the production frontend origin.
+7. Smoke-test the deployed site and the gallery API endpoints.
+
+Do not add backend-only environment variables to Vercel.
+
+See [deployment guide](docs/deployment/README.md) for the release checklist.
+
+## 9. Documentation map
+
+- [Frontend architecture](docs/architecture/README.md) — boundaries, API client, media, security, accessibility, and decisions.
+- [Development and CI guide](docs/development/README.md) — local setup, tests, verification, dependencies, Git, and pull requests.
+- [Deployment guide](docs/deployment/README.md) — Vercel configuration, backend CORS expectations, and release checklist.
+
+Every feature, configuration, deployment, or infrastructure PR must update this README and the relevant module documentation. The repository should remain understandable to a developer joining the project later.
+
+## 10. Planned milestones
+
+- [x] React/Vite/TypeScript foundation and CI
+- [x] Centralized API client and gallery response contracts
+- [ ] Gallery folder and image UI with loading, empty, and retry states
+- [ ] Responsive gallery grid and accessible lightbox
+- [ ] Google Sheets-backed theme, gallery, social, and contact settings
+- [ ] Events and photographer/about pages
+- [ ] Contact form with backend validation and abuse protection
+- [ ] SEO, accessibility, performance, and end-to-end release checks
+- [ ] Multi-photographer tenancy (requires backend identity, authorization, and storage isolation)
