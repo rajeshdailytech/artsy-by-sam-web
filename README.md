@@ -2,7 +2,7 @@
 
 A responsive photography and film portfolio for Artsy By Sam. The frontend uses React, TypeScript, Vite, and Tailwind CSS and consumes the separately deployed Spring Boot API.
 
-> **Current milestone:** production API client foundation. The gallery UI, media viewer, configurable website settings, event pages, and contact workflow will be added in focused follow-up pull requests.
+> **Current milestone:** production API client and live gallery browsing foundation. The accessible media viewer, configurable website settings, event pages, and contact workflow will be added in focused follow-up pull requests.
 
 ## 1. Technology and requirements
 
@@ -60,7 +60,15 @@ The frontend contracts are based on the deployed API responses:
 - Folder: `{ id: string, name: string }`
 - Image: `{ id: string, name: string, mimeType: string, imageUrl: string }`
 
-Image URLs are validated as absolute HTTPS URLs before they reach presentation code. The settings endpoint is intentionally not integrated yet because the Apps Script Google Sheets settings route has not been completed.
+Image URLs are validated as absolute HTTPS URLs before they reach presentation code. The home page loads folders and their images through these endpoint functions; it never calls Apps Script or Drive directly. The settings endpoint is intentionally not integrated yet because the Apps Script Google Sheets settings route has not been completed.
+
+### Gallery browsing behavior
+
+- Gallery folders are loaded on page entry and shown as selectable category controls.
+- The first available folder is selected by default; visitors can switch folders without leaving the page.
+- Images use a responsive two/three-column grid, lazy loading, descriptive alternative text, and fixed aspect ratios.
+- Folder and image requests expose loading, empty, and safe error states with retry actions.
+- Each request is cancelled when the selected folder changes or the page unmounts, preventing stale responses from replacing the current gallery.
 
 ### API client behavior
 
@@ -220,7 +228,7 @@ Every feature, configuration, deployment, or infrastructure PR must update this 
 
 - [x] React/Vite/TypeScript foundation and CI
 - [x] Centralized API client and gallery response contracts
-- [ ] Gallery folder and image UI with loading, empty, and retry states
+- [x] Gallery folder and image UI with loading, empty, and retry states
 - [ ] Responsive gallery grid and accessible lightbox
 - [ ] Google Sheets-backed theme, gallery, social, and contact settings
 - [ ] Events and photographer/about pages

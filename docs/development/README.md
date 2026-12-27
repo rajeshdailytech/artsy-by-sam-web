@@ -69,6 +69,8 @@ Current API client test coverage includes:
 - Caller cancellation.
 - Missing API configuration and unsafe paths.
 
+The home gallery also has focused unit tests for safe visitor-facing error messages. The UI itself should be verified in a browser against the deployed API: confirm folders load, the first folder is selected, switching folders replaces the image collection, empty folders show an empty state, and failed requests can be retried. Use the browser network panel to confirm that requests go only to the Spring Boot API and that changing folders cancels the previous image request.
+
 All commands must pass. Review generated `dist/` output only as a build artifact; do not commit it unless repository policy explicitly changes.
 
 ## API integration
@@ -79,6 +81,8 @@ Gallery endpoint functions are in `src/services/api/gallery-api.ts`:
 - `getGalleryImages(folderId, signal?)`
 
 The transport is in `src/lib/api/api-client.ts`; normalized errors are in `src/lib/api/api-error.ts`; domain contracts are in `src/types/gallery.ts`.
+
+The home page consumes the endpoint functions and provides folder selection, lazy-loaded responsive images, loading placeholders, empty states, safe error messages, and retry controls. It passes an `AbortSignal` to each request and cancels in-flight work when the selected folder changes or the component unmounts.
 
 The deployed API currently exposes:
 
