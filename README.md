@@ -62,6 +62,8 @@ The frontend contracts are based on the deployed API responses:
 
 Image URLs are validated as absolute HTTPS URLs before they reach presentation code. The home page loads folders and their images through these endpoint functions; it never calls Apps Script or Drive directly. The settings endpoint is intentionally not integrated yet because the Apps Script Google Sheets settings route has not been completed.
 
+For local development, leave `VITE_API_BASE_URL` empty. The Vite development server proxies same-origin `/api/*` requests to the deployed Spring Boot API. In Vercel, set `VITE_API_BASE_URL` to the public Spring Boot API origin.
+
 ### Gallery browsing behavior
 
 - Gallery folders are loaded on page entry and shown as selectable category controls.
@@ -94,7 +96,7 @@ npm ci
 Edit `.env` and set the public API origin:
 
 ```dotenv
-VITE_API_BASE_URL=https://artsy-by-sam-api.onrender.com
+VITE_API_BASE_URL=
 VITE_SITE_URL=http://localhost:5173
 ```
 
@@ -110,12 +112,12 @@ Vite normally serves the application at http://localhost:5173.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | Yes for API calls | Public Spring Boot API origin, e.g. `https://artsy-by-sam-api.onrender.com`. |
+| `VITE_API_BASE_URL` | No for local development; yes in production | Leave empty locally to use the Vite `/api` proxy. Set the public Spring Boot API origin in Vercel. |
 | `VITE_SITE_URL` | Recommended | Canonical website origin used by site metadata. |
 
 **Important:** every `VITE_*` variable is embedded in browser assets and is public. Never place `GOOGLE_SCRIPT_URL`, credentials, API keys, private keys, or admin secrets in frontend environment variables. `GOOGLE_SCRIPT_URL` belongs only in the Spring Boot backend's server-side environment.
 
-The backend must allow the exact local frontend origin (`http://localhost:5173`), deployed Vercel origin, and approved custom domain through its CORS configuration. Do not use wildcard CORS with credentials.
+The local Vite proxy avoids browser CORS for local development. The deployed Vercel frontend calls the backend directly, so the backend must allow the deployed Vercel origin and approved custom domain through its CORS configuration. Do not use wildcard CORS with credentials.
 
 ## 5. Commands
 
