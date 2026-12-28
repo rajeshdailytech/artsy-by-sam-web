@@ -19,44 +19,28 @@ Visitor browser → React SPA (Vercel) → Spring Boot API (Render)
 
 The browser calls the Spring Boot API only. It must not call Apps Script or Google Drive directly. Provider credentials remain server-side.
 
-### Frontend source layout
-
-```text
-src/
-├── app/                 # Routes and application composition
-├── components/          # Shared visual components
-├── features/            # Feature-owned UI and behavior
-├── lib/api/             # HTTP transport and normalized API errors
-├── pages/               # Route-level pages
-├── services/api/        # Backend endpoint functions and payload validation
-├── styles/              # Global styles and design tokens
-└── types/               # Frontend domain contracts
-tests/                   # Node built-in test-runner tests
-docs/                    # Architecture, development, and deployment guides
-```
-
-### Current API integration
-
-| Function | Request | Response |
-| --- | --- | --- |
-| `getGalleryFolders()` | `GET /api/folders` | `GalleryFolder[]` |
-| `getGalleryImages(folderId)` | `GET /api/images?folderId=...` | `GalleryImage[]` |
-
-Folder contract: `{ id, name }`. Image contract: `{ id, name, mimeType, imageUrl }`. Image URLs are validated as absolute HTTPS URLs. The homepage uses these existing service functions and preserves folder selection, request cancellation, loading, empty, retry, and safe error states. Settings integration is deferred until its backend route is verified.
-
 ## Classic editorial design
 
-The public website uses one fixed classic photography design. There is no visitor-facing template picker or dynamic theme switcher.
+The public website uses one fixed classic photography design, not a template picker or dynamic theme switcher.
 
-- Warm ivory (`#F7F5EF`), charcoal (`#292720`), and muted bronze (`#A88B68`).
-- Playfair Display editorial headings with DM Sans navigation, captions, and body text.
-- Restrained navigation, generous whitespace, fine borders, understated interactions, and photography-led composition.
-- Responsive hero, live portfolio categories and grid, editorial About section, closing contact-style section, and footer.
-- The hero displays the first image in the selected gallery. If there is no available image, a neutral branded placeholder is shown.
-- Gallery items use lazy loading, reserved portrait aspect ratios, descriptive alt text, and per-image failure fallbacks.
-- Keyboard focus remains visible and reduced-motion preferences are respected.
+- Warm ivory (`#F7F5EF`), charcoal (`#292720`), muted bronze (`#A88B68`).
+- Playfair Display headings and DM Sans body, navigation, and captions.
+- Responsive image-led hero, live gallery categories and grid, About section, closing section, and footer.
+- The hero uses the first image in the selected gallery and falls back to a neutral branded placeholder.
+- Visible keyboard focus and reduced-motion preferences are supported.
 
-The current contact section is intentionally informational. A real enquiry workflow must use a verified contact destination or a backend-backed form; do not add invented email addresses or expose private contact details.
+## Gallery and photo viewer
+
+- Gallery folders and images load through the existing `GET /api/folders` and `GET /api/images?folderId=...` API service functions.
+- Folder selection, request cancellation, loading, empty, safe error, and retry states are preserved.
+- Select a gallery image (or the hero image) to open the full-size photo viewer. The viewer constrains the image to the viewport without cropping it.
+- Previous/next controls and keyboard arrow keys navigate the selected folder; Escape closes the viewer.
+- The viewer locks background scrolling, provides dialog semantics and accessible control labels, and returns focus to the image that opened it.
+- On mobile, the viewer uses the available screen space and touch-friendly controls.
+- The **Show photo names / Hide photo names** control toggles image-name captions in the gallery and viewer. Names are shown by default for each page visit; the control does not rename source files or modify backend data.
+- Gallery thumbnails use lazy loading, reserved portrait aspect ratios, descriptive alternative text, and per-image failure fallbacks. The hero image is loaded with high fetch priority.
+
+The contact section remains informational until a verified contact destination or backend-backed enquiry form is available. No contact email is invented.
 
 ## Local setup
 
@@ -68,25 +52,9 @@ npm ci
 npm run dev
 ```
 
-Set the public API origin in `.env` when needed:
+Set `VITE_API_BASE_URL` to the public Spring Boot API origin in production. Leave it empty locally to use the Vite proxy. `VITE_SITE_URL` is the canonical site origin. All `VITE_*` values are public; never put secrets or `GOOGLE_SCRIPT_URL` in frontend variables.
 
-```dotenv
-VITE_API_BASE_URL=
-VITE_SITE_URL=http://localhost:5173
-```
-
-An empty local `VITE_API_BASE_URL` uses the Vite proxy. In Vercel, set it to the deployed Spring Boot API origin.
-
-## Environment and security
-
-| Variable | Purpose |
-| --- | --- |
-| `VITE_API_BASE_URL` | Public Spring Boot API origin; empty locally to use the Vite proxy. |
-| `VITE_SITE_URL` | Canonical website origin used by site metadata. |
-
-All `VITE_*` values are public browser assets. Never put credentials, API keys, `GOOGLE_SCRIPT_URL`, or admin secrets in frontend environment variables.
-
-## Verification commands
+## Verification
 
 ```bash
 npm ci
@@ -99,28 +67,26 @@ git diff --check
 
 ## Branch and pull request workflow
 
-Do not commit directly to `main`. Create a focused feature branch from the latest main, implement and test the change, update this README and relevant documentation in the same PR, then open a PR to `main`. Include test evidence, UI screenshots, configuration changes, and known limitations. Wait for CI and review before merging.
+Do not commit directly to `main`. Use a focused feature branch, update this README and relevant documentation in the same PR, include test evidence and UI screenshots, wait for CI, and review before merging.
 
 ## Deployment
 
-The frontend is deployed on Vercel and the Spring Boot API separately on Render.
+The frontend is deployed on Vercel; the Spring Boot API is deployed separately on Render.
 
 1. Set Vercel build command to `npm run build` and output directory to `dist`.
-2. Set `VITE_API_BASE_URL` to the deployed API origin.
-3. Set `VITE_SITE_URL` to the canonical frontend origin.
-4. Confirm backend CORS allows the production frontend origin.
-5. Redeploy after Vite variable changes; values are embedded at build time.
-6. Smoke-test homepage, category selection, and image delivery.
+2. Set `VITE_API_BASE_URL` to the deployed API origin and `VITE_SITE_URL` to the canonical frontend origin.
+3. Confirm backend CORS allows the production frontend origin.
+4. Redeploy after Vite environment changes and smoke-test gallery loading, image opening, navigation, and mobile layout.
 
 See [architecture](docs/architecture/README.md), [development](docs/development/README.md), and [deployment](docs/deployment/README.md).
 
 ## Planned milestones
 
 - [x] React/Vite/TypeScript foundation and CI
-- [x] Typed API client and gallery response contracts
-- [x] Gallery folder and image browsing with loading/error/retry states
-- [x] Classic editorial homepage foundation
-- [ ] Accessible lightbox
+- [x] Typed API client and live gallery browsing
+- [x] Classic editorial homepage
+- [x] Full-size accessible photo viewer with previous/next navigation
+- [x] Visitor control to show or hide image-name captions
 - [ ] Verified contact details and backend-backed enquiry form
 - [ ] Google Sheets-backed website settings
 - [ ] Dedicated events and photographer/about pages
