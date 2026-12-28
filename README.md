@@ -72,6 +72,16 @@ For local development, leave `VITE_API_BASE_URL` empty. The Vite development ser
 - Folder and image requests expose loading, empty, and safe error states with retry actions.
 - Each request is cancelled when the selected folder changes or the page unmounts, preventing stale responses from replacing the current gallery.
 
+### Image delivery and failure handling
+
+- Gallery images retain native browser lazy loading and asynchronous decoding, so off-screen photographs do not compete with initially visible content.
+- The responsive `sizes` hint describes the two-column mobile and three-column desktop grid, helping the browser choose an appropriate resource size when the source supports responsive variants.
+- If an individual image URL fails (for example, because an upstream Drive link is temporarily unavailable), its card displays an accessible fallback instead of a broken-image icon. Other gallery images remain visible.
+- Image failures are isolated to their own cards; they do not trigger a full gallery API reload. Use the gallery retry action only when the metadata/API request itself fails.
+- The frontend does not rewrite Google Drive URLs, proxy image bytes, or introduce a new storage provider. The existing backend-provided HTTPS `imageUrl` remains the source of truth.
+
+The current API contract returns one image URL per item, not a set of responsive image variants. The `sizes` hint improves browser selection when an upstream URL provides suitable responsive resources, but does not resize or compress an original Drive image. True thumbnail generation and CDN delivery remain separate future infrastructure work.
+
 ### API client behavior
 
 - Reads the public API origin from `VITE_API_BASE_URL`.
@@ -231,7 +241,8 @@ Every feature, configuration, deployment, or infrastructure PR must update this 
 - [x] React/Vite/TypeScript foundation and CI
 - [x] Centralized API client and gallery response contracts
 - [x] Gallery folder and image UI with loading, empty, and retry states
-- [ ] Responsive gallery grid and accessible lightbox
+- [x] Responsive gallery image loading and per-image failure fallback
+- [ ] Accessible lightbox
 - [ ] Google Sheets-backed theme, gallery, social, and contact settings
 - [ ] Events and photographer/about pages
 - [ ] Contact form with backend validation and abuse protection

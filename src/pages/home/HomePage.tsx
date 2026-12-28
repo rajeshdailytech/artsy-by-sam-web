@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { GalleryFolder, GalleryImage } from '../../types/gallery.ts'
 import { getGalleryFolders, getGalleryImages } from '../../services/api/gallery-api.ts'
 import { getGalleryErrorMessage } from './gallery-ui.ts'
+import { GalleryImageCard } from './GalleryImageCard.tsx'
 
 export function HomePage() {
   const [folders, setFolders] = useState<GalleryFolder[]>([])
@@ -210,20 +211,7 @@ export function HomePage() {
             {!imagesLoading && !imagesError && images.length > 0 && (
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
                 {images.map((image) => (
-                  <figure key={image.id} className="group overflow-hidden bg-paper/5">
-                    <div className="aspect-[4/5] overflow-hidden">
-                      <img
-                        src={image.imageUrl}
-                        alt={image.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      />
-                    </div>
-                    <figcaption className="truncate px-3 py-3 text-xs text-paper/55">
-                      {image.name}
-                    </figcaption>
-                  </figure>
+                  <GalleryImageCard key={image.id} image={image} />
                 ))}
               </div>
             )}
