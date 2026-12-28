@@ -124,8 +124,8 @@ export function HomePage() {
           'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
         )
         if (!controls?.length) return
-        const first = controls[0]
-        const last = controls[controls.length - 1]
+        const first = controls.item(0)
+        const last = controls.item(controls.length - 1)
         if (!first || !last) return
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault()
