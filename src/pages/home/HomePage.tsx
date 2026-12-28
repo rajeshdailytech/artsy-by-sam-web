@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GalleryFolder, GalleryImage } from '../../types/gallery.ts'
 import { getGalleryFolders, getGalleryImages } from '../../services/api/gallery-api.ts'
 import { getGalleryErrorMessage } from './gallery-ui.ts'
@@ -15,6 +15,11 @@ export function HomePage() {
   const [imagesError, setImagesError] = useState<string | null>(null)
   const [imagesRetry, setImagesRetry] = useState(0)
   const [heroImageFailed, setHeroImageFailed] = useState(false)
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null)
+  const [showImageNames, setShowImageNames] = useState(true)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const lightboxDialogRef = useRef<HTMLElement>(null)
+  const imageTriggerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -55,6 +60,7 @@ export function HomePage() {
         if (!controller.signal.aborted) {
           setImages(result)
           setHeroImageFailed(false)
+          setSelectedImageIndex(null)
         }
       } catch (error) {
         if (!controller.signal.aborted) setImagesError(getGalleryErrorMessage(error))
@@ -67,6 +73,77 @@ export function HomePage() {
   }, [selectedFolderId, imagesRetry])
 
   const heroImage = images[0]
+  const activeImage = selectedImageIndex === null ? null : images[selectedImageIndex]
+
+  function openImage(index: number, trigger: HTMLElement) {
+    imageTriggerRef.current = trigger
+    setSelectedImageIndex(index)
+  }
+
+  function closeLightbox() {
+    setSelectedImageIndex(null)
+  }
+
+  function showPreviousImage() {
+    setSelectedImageIndex((current) =>
+      current === null || images.length === 0 ? current : (current - 1 + images.length) % images.length,
+    )
+  }
+
+  function showNextImage() {
+    setSelectedImageIndex((current) =>
+      current === null || images.length === 0 ? current : (current + 1) % images.length,
+    )
+  }
+
+  useEffect(() => {
+    if (!activeImage) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeButtonRef.current?.focus()
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setSelectedImageIndex(null)
+        return
+      }
+      if (event.key === 'ArrowLeft') {
+        setSelectedImageIndex((current) =>
+          current === null || images.length === 0 ? current : (current - 1 + images.length) % images.length,
+        )
+        return
+      }
+      if (event.key === 'ArrowRight') {
+        setSelectedImageIndex((current) =>
+          current === null || images.length === 0 ? current : (current + 1) % images.length,
+        )
+        return
+      }
+      if (event.key === 'Tab') {
+        const controls = lightboxDialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )
+        if (!controls?.length) return
+        const first = controls.item(0)
+        const last = controls.item(controls.length - 1)
+        if (!first || !last) return
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousOverflow
+      imageTriggerRef.current?.focus()
+    }
+  }, [activeImage])
 
   return (
     <main className="classic-site">
@@ -93,7 +170,10 @@ export function HomePage() {
         </div>
         <div className="classic-hero__visual">
           {heroImage && !heroImageFailed ? (
-            <img src={heroImage.imageUrl} alt={heroImage.name} fetchPriority="high" decoding="async" onError={() => setHeroImageFailed(true)} />
+            <button type="button" className="hero-image-button" onClick={(event) => openImage(0, event.currentTarget)} aria-label={`View full photo: ${heroImage.name}`}>
+              <img src={heroImage.imageUrl} alt={heroImage.name} fetchPriority="high" decoding="async" onError={() => setHeroImageFailed(true)} />
+              <span className="hero-image-expand" aria-hidden="true">VIEW PHOTO ↗</span>
+            </button>
           ) : (
             <div className="hero-image-placeholder" role="img" aria-label="Artsy By Sam photography collection">
               <span>ARTSY BY SAM</span><span>EVERY FRAME TELLS A STORY</span>
@@ -109,16 +189,22 @@ export function HomePage() {
           <div><p className="eyebrow">A FEW FAVOURITE FRAMES</p><h2 id="gallery-title">The portfolio<span>.</span></h2></div>
           <p className="section-heading__note">A considered collection of moments, stories and memories. Take your time and look around.</p>
         </div>
-        {folders.length > 0 && (
-          <div className="gallery-filters" aria-label="Choose a gallery">
-            {folders.map((folder) => (
-              <button key={folder.id} type="button" aria-pressed={selectedFolderId === folder.id}
-                onClick={() => { if (selectedFolderId !== folder.id) { setSelectedFolderId(folder.id); setImagesRetry(0) } }}>
-                {folder.name}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="gallery-toolbar">
+          {folders.length > 0 && (
+            <div className="gallery-filters" aria-label="Choose a gallery">
+              {folders.map((folder) => (
+                <button key={folder.id} type="button" aria-pressed={selectedFolderId === folder.id}
+                  onClick={() => { if (selectedFolderId !== folder.id) { setSelectedFolderId(folder.id); setImagesRetry(0) } }}>
+                  {folder.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <button type="button" className="image-name-toggle" aria-pressed={showImageNames}
+            onClick={() => setShowImageNames((visible) => !visible)}>
+            {showImageNames ? 'Hide photo names' : 'Show photo names'}
+          </button>
+        </div>
         {foldersLoading && <div className="gallery-grid" aria-label="Loading galleries">{Array.from({ length: 6 }, (_, i) => <div key={i} className="gallery-skeleton" />)}</div>}
         {!foldersLoading && foldersError && <div role="alert" className="gallery-message"><p>{foldersError}</p><button type="button" onClick={() => setFoldersRetry((v) => v + 1)}>Try again</button></div>}
         {!foldersLoading && !foldersError && folders.length === 0 && <p className="gallery-message">The gallery is being prepared. Please visit again soon.</p>}
@@ -127,7 +213,10 @@ export function HomePage() {
             {imagesLoading && <div className="gallery-grid" aria-label="Loading photos">{Array.from({ length: 6 }, (_, i) => <div key={i} className="gallery-skeleton" />)}</div>}
             {!imagesLoading && imagesError && <div role="alert" className="gallery-message"><p>{imagesError}</p><button type="button" onClick={() => setImagesRetry((v) => v + 1)}>Try again</button></div>}
             {!imagesLoading && !imagesError && images.length === 0 && <p className="gallery-message">No photographs in this collection just yet.</p>}
-            {!imagesLoading && !imagesError && images.length > 0 && <div className="gallery-grid">{images.map((image) => <GalleryImageCard key={image.id} image={image} />)}</div>}
+            {!imagesLoading && !imagesError && images.length > 0 && <div className="gallery-grid">{images.map((image, index) => (
+              <GalleryImageCard key={image.id} image={image} showName={showImageNames}
+                onOpen={(trigger) => openImage(index, trigger)} />
+            ))}</div>}
           </>
         )}
       </section>
@@ -152,6 +241,25 @@ export function HomePage() {
         <span>© {new Date().getFullYear()} Artsy By Sam. All moments reserved.</span>
         <a href="#top">Back to top ↑</a>
       </footer>
+
+      {activeImage && (
+        <div className="lightbox-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) closeLightbox() }}>
+          <section ref={lightboxDialogRef} className="lightbox-dialog" role="dialog" aria-modal="true" aria-label="Photo viewer">
+            <button ref={closeButtonRef} type="button" className="lightbox-close" onClick={closeLightbox} aria-label="Close photo viewer">×</button>
+            {images.length > 1 && <>
+              <button type="button" className="lightbox-nav lightbox-previous" onClick={showPreviousImage} aria-label="Previous photo">‹</button>
+              <button type="button" className="lightbox-nav lightbox-next" onClick={showNextImage} aria-label="Next photo">›</button>
+            </>}
+            <div className="lightbox-photo-wrap">
+              <img src={activeImage.imageUrl} alt={activeImage.name} className="lightbox-photo" />
+            </div>
+            <div className="lightbox-caption">
+              {showImageNames && <p>{activeImage.name}</p>}
+              <span>{(selectedImageIndex ?? 0) + 1} / {images.length}</span>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   )
 }
