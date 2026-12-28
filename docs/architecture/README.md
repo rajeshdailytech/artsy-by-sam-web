@@ -40,7 +40,7 @@ The visitor-facing site uses one fixed classic visual identity: warm ivory, char
 - The source URL is used directly; `object-fit: contain` and viewport constraints preserve the complete photo rather than cropping it.
 - Previous/next buttons and Left/Right arrow keys navigate within the currently selected folder and wrap at either end.
 - Escape closes the viewer. Clicking the backdrop also closes it.
-- The viewer uses `role="dialog"`, `aria-modal="true"`, accessible button labels, and focus restoration to the invoking image control.
+- The viewer uses `role="dialog"`, `aria-modal="true"`, accessible button labels, a guarded Tab/Shift+Tab focus trap, and focus restoration to the invoking image control.
 - Background document scrolling is locked while the viewer is open and restored on close.
 - Controls remain available on touch devices and the image scales to the mobile viewport.
 - The selected folder changing or its images reloading closes any stale selection.
