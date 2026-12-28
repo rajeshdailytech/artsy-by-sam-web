@@ -10,40 +10,30 @@ export function HomePage() {
   const [foldersLoading, setFoldersLoading] = useState(true)
   const [foldersError, setFoldersError] = useState<string | null>(null)
   const [foldersRetry, setFoldersRetry] = useState(0)
-
   const [images, setImages] = useState<GalleryImage[]>([])
   const [imagesLoading, setImagesLoading] = useState(false)
   const [imagesError, setImagesError] = useState<string | null>(null)
   const [imagesRetry, setImagesRetry] = useState(0)
+  const [heroImageFailed, setHeroImageFailed] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
-
     async function loadFolders() {
       setFoldersLoading(true)
       setFoldersError(null)
-
       try {
         const result = await getGalleryFolders(controller.signal)
         if (controller.signal.aborted) return
-
         setFolders(result)
-        setSelectedFolderId((current) => {
-          return current && result.some((folder) => folder.id === current)
-            ? current
-            : (result[0]?.id ?? '')
-        })
+        setSelectedFolderId((current) =>
+          current && result.some((folder) => folder.id === current) ? current : (result[0]?.id ?? ''),
+        )
       } catch (error) {
-        if (!controller.signal.aborted) {
-          setFoldersError(getGalleryErrorMessage(error))
-        }
+        if (!controller.signal.aborted) setFoldersError(getGalleryErrorMessage(error))
       } finally {
-        if (!controller.signal.aborted) {
-          setFoldersLoading(false)
-        }
+        if (!controller.signal.aborted) setFoldersLoading(false)
       }
     }
-
     void loadFolders()
     return () => controller.abort()
   }, [foldersRetry])
@@ -55,169 +45,113 @@ export function HomePage() {
       setImagesError(null)
       return
     }
-
     const controller = new AbortController()
-
     async function loadImages() {
       setImages([])
       setImagesLoading(true)
       setImagesError(null)
-
       try {
         const result = await getGalleryImages(selectedFolderId, controller.signal)
         if (!controller.signal.aborted) {
           setImages(result)
+          setHeroImageFailed(false)
         }
       } catch (error) {
-        if (!controller.signal.aborted) {
-          setImagesError(getGalleryErrorMessage(error))
-        }
+        if (!controller.signal.aborted) setImagesError(getGalleryErrorMessage(error))
       } finally {
-        if (!controller.signal.aborted) {
-          setImagesLoading(false)
-        }
+        if (!controller.signal.aborted) setImagesLoading(false)
       }
     }
-
     void loadImages()
     return () => controller.abort()
   }, [selectedFolderId, imagesRetry])
 
+  const heroImage = images[0]
+
   return (
-    <main className="min-h-screen bg-ink text-paper">
-      <section className="mx-auto flex min-h-[78vh] max-w-7xl flex-col justify-between px-6 py-8 md:px-12">
-        <header className="flex items-center justify-between gap-4">
-          <a className="font-display text-xl tracking-[0.18em]" href="/" aria-label="Artsy By Sam home">
-            ARTSY BY SAM
+    <main className="classic-site">
+      <header className="site-header">
+        <div className="site-header__inner">
+          <a className="wordmark" href="#top" aria-label="Artsy By Sam home">
+            <span className="wordmark__name">Artsy <em>By Sam</em></span>
+            <span className="wordmark__caption">PHOTOGRAPHY & STORIES</span>
           </a>
-          <span className="text-right text-xs uppercase tracking-[0.25em] text-paper/60">
-            Photography & films
-          </span>
-        </header>
-
-        <div className="max-w-4xl py-24">
-          <p className="mb-6 text-xs uppercase tracking-[0.35em] text-accent">Stories in stillness</p>
-          <h1 className="font-display text-6xl leading-[0.98] md:text-8xl">
-            Every frame
-            <br />
-            tells a story.
-          </h1>
-          <p className="mt-8 max-w-lg text-base leading-8 text-paper/65 md:text-lg">
-            Honest moments. Beautifully observed. A growing collection of people, places, and
-            memories worth keeping.
-          </p>
-          <a
-            className="mt-9 inline-flex items-center border-b border-accent pb-2 text-xs uppercase tracking-[0.22em] text-accent transition-colors hover:text-paper"
-            href="#gallery"
-          >
-            Explore the gallery <span aria-hidden="true" className="ml-3">↓</span>
-          </a>
+          <nav className="main-nav" aria-label="Main navigation">
+            <a href="#top">Home</a><a href="#gallery">Portfolio</a><a href="#about">About</a>
+          </nav>
+          <a className="header-contact" href="#contact">Get in touch <span aria-hidden="true">↗</span></a>
         </div>
+      </header>
 
-        <footer className="flex items-center justify-between border-t border-paper/15 pt-5 text-xs text-paper/45">
-          <span>© {new Date().getFullYear()} Artsy By Sam</span>
-          <span>Made to remember.</span>
-        </footer>
-      </section>
-
-      <section id="gallery" aria-labelledby="gallery-title" className="mx-auto max-w-7xl px-6 pb-24 pt-12 md:px-12">
-        <div className="mb-10 flex flex-col justify-between gap-6 border-b border-paper/15 pb-7 sm:flex-row sm:items-end">
-          <div>
-            <p className="mb-3 text-xs uppercase tracking-[0.3em] text-accent">Selected moments</p>
-            <h2 id="gallery-title" className="font-display text-4xl md:text-5xl">The gallery</h2>
-          </div>
-          {folders.length > 0 && (
-            <div className="flex flex-wrap gap-2" aria-label="Choose a gallery">
-              {folders.map((folder) => (
-                <button
-                  key={folder.id}
-                  type="button"
-                  aria-pressed={selectedFolderId === folder.id}
-                  onClick={() => {
-                    if (selectedFolderId !== folder.id) {
-                      setSelectedFolderId(folder.id)
-                      setImagesRetry(0)
-                    }
-                  }}
-                  className={`border px-4 py-2 text-xs uppercase tracking-[0.14em] transition-colors focus-visible:outline-offset-4 ${
-                    selectedFolderId === folder.id
-                      ? 'border-accent bg-accent text-ink'
-                      : 'border-paper/20 text-paper/65 hover:border-accent hover:text-paper'
-                  }`}
-                >
-                  {folder.name}
-                </button>
-              ))}
+      <section id="top" className="classic-hero">
+        <div className="classic-hero__copy">
+          <p className="eyebrow">THE ART OF HOLDING ON TO A MOMENT</p>
+          <h1>Life, beautifully<br /><em>remembered.</em></h1>
+          <p className="classic-hero__intro">Photographs that bring you back to the feeling, the people and the little details that make a moment yours.</p>
+          <a className="text-link" href="#gallery">Discover the portfolio <span aria-hidden="true">↓</span></a>
+          <span className="hero-index">01 <i /> A COLLECTION OF STORIES</span>
+        </div>
+        <div className="classic-hero__visual">
+          {heroImage && !heroImageFailed ? (
+            <img src={heroImage.imageUrl} alt={heroImage.name} fetchPriority="high" decoding="async" onError={() => setHeroImageFailed(true)} />
+          ) : (
+            <div className="hero-image-placeholder" role="img" aria-label="Artsy By Sam photography collection">
+              <span>ARTSY BY SAM</span><span>EVERY FRAME TELLS A STORY</span>
             </div>
           )}
+          <span className="image-note">MOMENTS, MADE TIMELESS</span>
         </div>
+        <div className="hero-bottom-note"><span>EST. WITH LOVE</span><span>SCROLL TO EXPLORE ↓</span></div>
+      </section>
 
-        {foldersLoading && (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5" aria-label="Loading galleries">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="aspect-[4/5] animate-pulse bg-paper/10" />
+      <section id="gallery" className="portfolio-section" aria-labelledby="gallery-title">
+        <div className="section-heading">
+          <div><p className="eyebrow">A FEW FAVOURITE FRAMES</p><h2 id="gallery-title">The portfolio<span>.</span></h2></div>
+          <p className="section-heading__note">A considered collection of moments, stories and memories. Take your time and look around.</p>
+        </div>
+        {folders.length > 0 && (
+          <div className="gallery-filters" aria-label="Choose a gallery">
+            {folders.map((folder) => (
+              <button key={folder.id} type="button" aria-pressed={selectedFolderId === folder.id}
+                onClick={() => { if (selectedFolderId !== folder.id) { setSelectedFolderId(folder.id); setImagesRetry(0) } }}>
+                {folder.name}
+              </button>
             ))}
           </div>
         )}
-
-        {!foldersLoading && foldersError && (
-          <div role="alert" className="border border-paper/15 px-6 py-10 text-center">
-            <p className="text-paper/75">{foldersError}</p>
-            <button
-              type="button"
-              onClick={() => setFoldersRetry((value) => value + 1)}
-              className="mt-5 border-b border-accent pb-1 text-xs uppercase tracking-[0.18em] text-accent"
-            >
-              Try again
-            </button>
-          </div>
-        )}
-
-        {!foldersLoading && !foldersError && folders.length === 0 && (
-          <p className="py-16 text-center text-sm text-paper/55">
-            The gallery is being prepared. Please visit again soon.
-          </p>
-        )}
-
+        {foldersLoading && <div className="gallery-grid" aria-label="Loading galleries">{Array.from({ length: 6 }, (_, i) => <div key={i} className="gallery-skeleton" />)}</div>}
+        {!foldersLoading && foldersError && <div role="alert" className="gallery-message"><p>{foldersError}</p><button type="button" onClick={() => setFoldersRetry((v) => v + 1)}>Try again</button></div>}
+        {!foldersLoading && !foldersError && folders.length === 0 && <p className="gallery-message">The gallery is being prepared. Please visit again soon.</p>}
         {!foldersLoading && !foldersError && folders.length > 0 && (
           <>
-            {imagesLoading && (
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5" aria-label="Loading photos">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <div key={index} className="aspect-[4/5] animate-pulse bg-paper/10" />
-                ))}
-              </div>
-            )}
-
-            {!imagesLoading && imagesError && (
-              <div role="alert" className="border border-paper/15 px-6 py-10 text-center">
-                <p className="text-paper/75">{imagesError}</p>
-                <button
-                  type="button"
-                  onClick={() => setImagesRetry((value) => value + 1)}
-                  className="mt-5 border-b border-accent pb-1 text-xs uppercase tracking-[0.18em] text-accent"
-                >
-                  Try again
-                </button>
-              </div>
-            )}
-
-            {!imagesLoading && !imagesError && images.length === 0 && (
-              <p className="py-16 text-center text-sm text-paper/55">
-                No photos in this collection yet.
-              </p>
-            )}
-
-            {!imagesLoading && !imagesError && images.length > 0 && (
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-                {images.map((image) => (
-                  <GalleryImageCard key={image.id} image={image} />
-                ))}
-              </div>
-            )}
+            {imagesLoading && <div className="gallery-grid" aria-label="Loading photos">{Array.from({ length: 6 }, (_, i) => <div key={i} className="gallery-skeleton" />)}</div>}
+            {!imagesLoading && imagesError && <div role="alert" className="gallery-message"><p>{imagesError}</p><button type="button" onClick={() => setImagesRetry((v) => v + 1)}>Try again</button></div>}
+            {!imagesLoading && !imagesError && images.length === 0 && <p className="gallery-message">No photographs in this collection just yet.</p>}
+            {!imagesLoading && !imagesError && images.length > 0 && <div className="gallery-grid">{images.map((image) => <GalleryImageCard key={image.id} image={image} />)}</div>}
           </>
         )}
       </section>
+
+      <section id="about" className="about-section">
+        <div className="about-section__ornament" aria-hidden="true">✳</div>
+        <p className="eyebrow">BEHIND THE LENS</p>
+        <h2>Not just how it looked.<br /><em>How it felt.</em></h2>
+        <p>The best photographs do more than capture a scene. They preserve a feeling, a connection and the details you may not notice until you look back. Artsy By Sam is a place for those meaningful frames and the stories they hold.</p>
+        <a className="text-link" href="#gallery">Explore the stories <span aria-hidden="true">↗</span></a>
+      </section>
+
+      <section id="contact" className="contact-section">
+        <p className="eyebrow">HAVE A STORY TO TELL?</p>
+        <h2>Let’s make it<br /><em>memorable.</em></h2>
+        <p>Thank you for spending a little time with our collection.</p>
+        <a className="contact-link" href="#top">Back to the beginning <span aria-hidden="true">↑</span></a>
+      </section>
+
+      <footer className="site-footer">
+        <a className="wordmark wordmark--footer" href="#top"><span className="wordmark__name">Artsy <em>By Sam</em></span><span className="wordmark__caption">PHOTOGRAPHY & STORIES</span></a>
+        <span>© {new Date().getFullYear()} Artsy By Sam. All moments reserved.</span>
+        <a href="#top">Back to top ↑</a>
+      </footer>
     </main>
   )
 }
