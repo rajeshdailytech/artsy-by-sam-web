@@ -18,6 +18,7 @@ export function HomePage() {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null)
   const [showImageNames, setShowImageNames] = useState(true)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const lightboxDialogRef = useRef<HTMLElement>(null)
   const imageTriggerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
@@ -102,9 +103,37 @@ export function HomePage() {
     closeButtonRef.current?.focus()
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') closeLightbox()
-      if (event.key === 'ArrowLeft') showPreviousImage()
-      if (event.key === 'ArrowRight') showNextImage()
+      if (event.key === 'Escape') {
+        setSelectedImageIndex(null)
+        return
+      }
+      if (event.key === 'ArrowLeft') {
+        setSelectedImageIndex((current) =>
+          current === null || images.length === 0 ? current : (current - 1 + images.length) % images.length,
+        )
+        return
+      }
+      if (event.key === 'ArrowRight') {
+        setSelectedImageIndex((current) =>
+          current === null || images.length === 0 ? current : (current + 1) % images.length,
+        )
+        return
+      }
+      if (event.key === 'Tab') {
+        const controls = lightboxDialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )
+        if (!controls?.length) return
+        const first = controls[0]
+        const last = controls[controls.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
     }
 
     document.addEventListener('keydown', handleKeyDown)
@@ -214,7 +243,7 @@ export function HomePage() {
 
       {activeImage && (
         <div className="lightbox-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) closeLightbox() }}>
-          <section className="lightbox-dialog" role="dialog" aria-modal="true" aria-label="Photo viewer">
+          <section ref={lightboxDialogRef} className="lightbox-dialog" role="dialog" aria-modal="true" aria-label="Photo viewer">
             <button ref={closeButtonRef} type="button" className="lightbox-close" onClick={closeLightbox} aria-label="Close photo viewer">×</button>
             {images.length > 1 && <>
               <button type="button" className="lightbox-nav lightbox-previous" onClick={showPreviousImage} aria-label="Previous photo">‹</button>
