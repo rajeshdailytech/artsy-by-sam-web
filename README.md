@@ -56,6 +56,8 @@ Set `VITE_API_BASE_URL` to the public Spring Boot API origin in production. Leav
 
 ## Verification
 
+The PR CI typecheck identified strict indexed-access errors in the lightbox focus trap. The focusable-control lookup now explicitly guards missing first/last elements before calling `focus()`.
+
 ```bash
 npm ci
 npm test
