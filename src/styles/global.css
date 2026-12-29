@@ -129,3 +129,60 @@ button { font: inherit; }
  .lightbox-close { width: 40px; height: 40px; }
 }
 @media(hover:none) { .hero-image-expand,.gallery-image-open { opacity: 1; } }
+
+
+/* Nested Google Drive folder navigation */
+.folder-navigation {
+  display: grid;
+  gap: 1rem;
+  margin: 0.5rem 0 2rem;
+}
+.folder-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted, #77736b);
+  font-size: 0.875rem;
+}
+.folder-breadcrumbs button {
+  border: 0;
+  padding: 0.2rem 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.folder-breadcrumbs button[aria-current="page"] {
+  color: var(--ink, #292720);
+  font-weight: 600;
+  cursor: default;
+}
+.child-folder-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.child-folder-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgba(41, 39, 32, 0.16);
+  border-radius: 0.25rem;
+  color: var(--ink, #292720);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.child-folder-item:hover {
+  border-color: var(--accent, #a88b68);
+  background: rgba(168, 139, 104, 0.08);
+}
+.child-folder-item:focus-visible,
+.folder-breadcrumbs button:focus-visible {
+  outline: 2px solid var(--accent, #a88b68);
+  outline-offset: 3px;
+}
