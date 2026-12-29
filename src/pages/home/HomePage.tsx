@@ -30,8 +30,9 @@ export function HomePage() {
         const result = await getGalleryFolders(controller.signal)
         if (controller.signal.aborted) return
         setFolders(result)
+        const rootFolders = result.filter((folder) => !folder.parentId)
         setSelectedFolderId((current) =>
-          current && result.some((folder) => folder.id === current) ? current : (result[0]?.id ?? ''),
+          current && result.some((folder) => folder.id === current) ? current : (rootFolders[0]?.id ?? ''),
         )
       } catch (error) {
         if (!controller.signal.aborted) setFoldersError(getGalleryErrorMessage(error))
@@ -72,6 +73,20 @@ export function HomePage() {
     return () => controller.abort()
   }, [selectedFolderId, imagesRetry])
 
+  const rootFolders = folders.filter((folder) => !folder.parentId)
+  const selectedFolder = folders.find((folder) => folder.id === selectedFolderId)
+  const childFolders = folders.filter((folder) => folder.parentId === selectedFolderId)
+  const folderPath = (() => {
+    const path: typeof folders = []
+    const visited = new Set<string>()
+    let current = selectedFolder
+    while (current && !visited.has(current.id)) {
+      path.unshift(current)
+      visited.add(current.id)
+      current = current.parentId ? folders.find((folder) => folder.id === current?.parentId) : undefined
+    }
+    return path
+  })()
   const heroImage = images[0]
   const activeImage = selectedImageIndex === null ? null : images[selectedImageIndex]
 
@@ -192,7 +207,7 @@ export function HomePage() {
         <div className="gallery-toolbar">
           {folders.length > 0 && (
             <div className="gallery-filters" aria-label="Choose a gallery">
-              {folders.map((folder) => (
+              {rootFolders.map((folder) => (
                 <button key={folder.id} type="button" aria-pressed={selectedFolderId === folder.id}
                   onClick={() => { if (selectedFolderId !== folder.id) { setSelectedFolderId(folder.id); setImagesRetry(0) } }}>
                   {folder.name}
@@ -205,6 +220,29 @@ export function HomePage() {
             {showImageNames ? 'Hide photo names' : 'Show photo names'}
           </button>
         </div>
+        {!foldersLoading && !foldersError && selectedFolder && (
+          <nav className="folder-navigation" aria-label="Gallery folder path">
+            <div className="folder-breadcrumbs">
+              {folderPath.map((folder, index) => (
+                <span key={folder.id}>
+                  {index > 0 && <span aria-hidden="true"> / </span>}
+                  <button type="button" aria-current={index === folderPath.length - 1 ? 'page' : undefined}
+                    onClick={() => { setSelectedFolderId(folder.id); setImagesRetry(0) }}>{folder.name}</button>
+                </span>
+              ))}
+            </div>
+            {childFolders.length > 0 && (
+              <div className="child-folder-list" aria-label="Subfolders">
+                {childFolders.map((folder) => (
+                  <button key={folder.id} type="button" className="child-folder-item"
+                    onClick={() => { setSelectedFolderId(folder.id); setImagesRetry(0) }}>
+                    <span aria-hidden="true">📁</span> {folder.name} <span aria-hidden="true">→</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </nav>
+        )}
         {foldersLoading && <div className="gallery-grid" aria-label="Loading galleries">{Array.from({ length: 6 }, (_, i) => <div key={i} className="gallery-skeleton" />)}</div>}
         {!foldersLoading && foldersError && <div role="alert" className="gallery-message"><p>{foldersError}</p><button type="button" onClick={() => setFoldersRetry((v) => v + 1)}>Try again</button></div>}
         {!foldersLoading && !foldersError && folders.length === 0 && <p className="gallery-message">The gallery is being prepared. Please visit again soon.</p>}
