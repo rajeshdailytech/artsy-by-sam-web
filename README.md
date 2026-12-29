@@ -94,3 +94,10 @@ See [architecture](docs/architecture/README.md), [development](docs/development/
 - [ ] Dedicated events and photographer/about pages
 - [ ] SEO, accessibility, performance, and end-to-end release checks
 - [ ] Multi-photographer tenancy with backend identity and storage isolation
+
+
+## Nested Google Drive folders
+
+The gallery supports recursive folder navigation when the Apps Script `GET` response for `action=folders` returns a flat array of folder objects with `id`, `name`, and optional `parentId`. Top-level folders omit `parentId` (or return it as `null`); nested folders set `parentId` to their immediate parent's Drive folder ID. The frontend displays top-level folders as gallery selectors, then displays immediate child folders with a breadcrumb path. Selecting any folder loads media from that folder only, so the same navigation supports child and deeper descendant folders.
+
+Existing Apps Script responses containing only `id` and `name` remain compatible and are treated as top-level folders. To enable nested navigation in production, the Apps Script folder-listing action must include the `parentId` field for each nested folder. The Spring Boot API currently forwards the Apps Script JSON response without reshaping it, so no API endpoint or deployment setting changes are required for this response field.

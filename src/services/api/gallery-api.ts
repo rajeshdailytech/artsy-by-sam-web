@@ -31,6 +31,7 @@ function parseFolders(payload: unknown): GalleryFolder[] {
     return {
       id: requireNonEmptyString(item.id, 'id'),
       name: requireNonEmptyString(item.name, 'name'),
+      parentId: typeof item.parentId === 'string' && item.parentId.trim() ? item.parentId : null,
     }
   })
 }
